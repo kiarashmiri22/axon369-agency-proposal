@@ -1,4 +1,12 @@
 {
   "version": 2,
-  "framework": null
+  "framework": null,
+  "headers": [
+    {
+      "source": "/pdf-pages/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    }
+  ]
 }

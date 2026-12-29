@@ -1,32 +1,29 @@
+import { PDF_VERSION } from "./pdf-manifest.mjs";
+
 const surfaces = [...document.querySelectorAll(".pdf-surface")];
 const status = document.querySelector("#search-status");
 const search = document.querySelector("#document-search");
 const input = document.querySelector("#search-term");
 const states = new Map(surfaces.map(surface => [surface, { visible: false, width: 0, version: 0 }]));
-let pdfPromise;
+let modulePromise;
 let pdfjs;
+let pdfWorker;
 let query = "";
 let matches = [];
 let matchIndex = 0;
-const pageText = new Map();
 const base = new URL("./vendor/pdfjs/", import.meta.url);
 
-function getPdf() {
-  if (!pdfPromise) {
-    pdfPromise = (async () => {
+function getPdfModule() {
+  if (!modulePromise) {
+    modulePromise = (async () => {
       pdfjs = await import(new URL("pdf.min.mjs", base).href);
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs", base).href;
-      return await pdfjs.getDocument({
-        url: new URL("./axon-proposal.pdf", import.meta.url).href,
-        cMapUrl: new URL("cmaps/", base).href,
-        cMapPacked: true,
-        standardFontDataUrl: new URL("standard_fonts/", base).href,
-        wasmUrl: new URL("wasm/", base).href,
-        iccUrl: new URL("iccs/", base).href
-      }).promise;
+      pdfWorker = new pdfjs.PDFWorker();
+      await pdfWorker.promise;
+      return pdfjs;
     })();
   }
-  return pdfPromise;
+  return modulePromise;
 }
 function normalize(text) {
   return text.normalize("NFKC").replace(/ي/g, "ی").replace(/ك/g, "ک")
@@ -44,6 +41,8 @@ function clearSurface(surface, state) {
   state.version++;
   state.task?.cancel();
   state.layer?.cancel();
+  state.loading?.destroy().catch(() => {});
+  state.task = state.layer = state.loading = null;
   surface.querySelector(".pdf-live")?.remove();
   surface.classList.remove("is-rendered");
   state.width = 0;
@@ -56,8 +55,24 @@ async function render(surface) {
   const version = state.version;
   state.width = width;
   try {
-    const pdf = await getPdf();
-    const page = await pdf.getPage(Number(surface.dataset.page));
+    const library = await getPdfModule();
+    if (version !== state.version || !state.visible) return;
+    const number = String(surface.dataset.page).padStart(2, "0");
+    const url = new URL("./pdf-pages/page-" + number + ".pdf", import.meta.url);
+    url.searchParams.set("v", PDF_VERSION);
+    state.loading = library.getDocument({
+      url: url.href,
+      worker: pdfWorker,
+      disableRange: true,
+      disableWorkerRendering: true,
+      cMapUrl: new URL("cmaps/", base).href,
+      cMapPacked: true,
+      standardFontDataUrl: new URL("standard_fonts/", base).href,
+      wasmUrl: new URL("wasm/", base).href,
+      iccUrl: new URL("iccs/", base).href
+    });
+    const pdf = await state.loading.promise;
+    const page = await pdf.getPage(1);
     if (version !== state.version || !state.visible) return;
     const natural = page.getViewport({ scale: 1 });
     const viewport = page.getViewport({ scale: width / natural.width });
@@ -86,7 +101,6 @@ async function render(surface) {
     if (version !== state.version) return;
     const content = await page.getTextContent();
     if (version !== state.version) return;
-    pageText.set(Number(surface.dataset.page), content.items.map(item => item.str || "").join(" "));
     state.layer = new pdfjs.TextLayer({ textContentSource: content, container: textLayer, viewport });
     await state.layer.render();
     if (version !== state.version) return;
@@ -106,7 +120,7 @@ const visibility = new IntersectionObserver(entries => {
     if (state.visible) render(entry.target);
     else clearSurface(entry.target, state);
   }
-}, { rootMargin: "600px 0px" });
+}, { rootMargin: "150px 0px" });
 const resizing = new ResizeObserver(entries => {
   for (const entry of entries) if (states.get(entry.target).visible) render(entry.target);
 });
@@ -130,6 +144,15 @@ function goToMatch() {
     status.append(button);
   }
 }
+let indexPromise;
+function getSearchIndex() {
+  if (!indexPromise) {
+    indexPromise = fetch(new URL("./search-index.json", import.meta.url))
+      .then(response => { if (!response.ok) throw new Error("Index unavailable"); return response.json(); })
+      .catch(() => window.proposalPages || []);
+  }
+  return indexPromise;
+}
 search.addEventListener("submit", async event => {
   event.preventDefault();
   query = normalize(input.value);
@@ -139,19 +162,12 @@ search.addEventListener("submit", async event => {
   if (!query) { status.replaceChildren(); return; }
   status.textContent = "در حال جستجو…";
   try {
-    const pdf = await getPdf();
     const currentQuery = query;
-    for (let number = 1; number <= pdf.numPages; number++) {
-      if (!pageText.has(number)) {
-        const page = await pdf.getPage(number);
-        const content = await page.getTextContent();
-        pageText.set(number, content.items.map(item => item.str || "").join(" "));
-      }
-    }
+    const index = await getSearchIndex();
     if (query !== currentQuery) return;
-    for (let number = 1; number <= pdf.numPages; number++) {
+    for (let number = 1; number <= surfaces.length; number++) {
       const original = window.proposalPages?.[number - 1] || "";
-      if (normalize(pageText.get(number) || "").includes(query) || normalize(original).includes(query)) matches.push(number);
+      if (normalize(index[number - 1] || "").includes(query) || normalize(original).includes(query)) matches.push(number);
     }
     if (matches.length) goToMatch();
     else status.textContent = "نتیجه‌ای پیدا نشد.";

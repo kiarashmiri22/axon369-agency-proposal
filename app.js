@@ -194,6 +194,7 @@ pageTitles.forEach((title, index) => {
   fallback.src = "document/page-" + number + ".webp";
   fallback.alt = "صفحه " + faNumber.format(index + 1) + " از معرفی‌نامه اصلی";
   fallback.loading = index === 0 ? "eager" : "lazy";
+  fallback.decoding = "async";
   surface.append(fallback);
   article.append(head, surface);
   fullPages.append(article);
