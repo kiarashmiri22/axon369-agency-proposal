@@ -9,6 +9,8 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="pages.js" defer></script>
+  <script src="studio-images.js" defer></script>
+  <script src="pdf-manifest.js" defer></script>
   <script src="app.js" defer></script>
   <script type="module" src="pdf-viewer.mjs"></script>
 </head>
@@ -47,7 +49,10 @@
         </div>
         <figure class="hero-figure">
           <div class="hero-frame">
-            <img src="assets/photo-03-2.webp" alt="جلسه و گفت‌وگوی اعضای تیم آکسون" fetchpriority="high">
+            <img src="assets/photo-03-2.webp"
+                 srcset="assets/responsive/photo-03-2-480.webp 480w, assets/responsive/photo-03-2-800.webp 800w, assets/photo-03-2.webp 1195w"
+                 sizes="(max-width: 680px) calc(100vw - 48px), (max-width: 920px) 55vw, 610px"
+                 alt="جلسه و گفت‌وگوی اعضای تیم آکسون" fetchpriority="high" decoding="async">
           </div>
           <figcaption><span>تیم آکسون</span><span class="latin" dir="ltr">AXON 369 / AGENCY</span></figcaption>
         </figure>
@@ -99,7 +104,10 @@
           <button class="outline-light" data-page="15">مطالعه رویکرد آکسون <span aria-hidden="true">←</span></button>
         </div>
         <figure class="approach-figure">
-          <img src="assets/photo-14-1.webp" alt="گفت‌وگوی گروهی در کارگاه آموزش آکسون" loading="lazy">
+          <img src="assets/photo-14-1.webp"
+               srcset="assets/responsive/photo-14-1-480.webp 480w, assets/responsive/photo-14-1-800.webp 800w, assets/photo-14-1.webp 1341w"
+               sizes="(max-width: 680px) calc(100vw - 52px), (max-width: 920px) 48vw, 565px"
+               alt="گفت‌وگوی گروهی در کارگاه آموزش آکسون" loading="lazy" decoding="async">
         </figure>
       </div>
     </section>
@@ -110,7 +118,7 @@
         <p>نشان‌های زیر از بخش مشتریان معرفی‌نامه اصلی گرفته شده‌اند.</p>
       </div>
       <div class="client-panel">
-        <img src="assets/client-logos.webp" alt="نشان نمونه مشتریان آکسون در معرفی‌نامه" loading="lazy">
+        <img src="assets/client-logos.webp" alt="نشان نمونه مشتریان آکسون در معرفی‌نامه" loading="lazy" decoding="async">
         <div class="client-actions">
           <button class="plain-button" data-page="16">شبکه همکاری <span aria-hidden="true">←</span></button>
           <button class="plain-button" data-page="17">صفحه مشتریان <span aria-hidden="true">←</span></button>

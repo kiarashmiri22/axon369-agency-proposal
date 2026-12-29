@@ -32,3 +32,6 @@ version = sha256(source_path.read_bytes()).hexdigest()[:16]
 (root / "pdf-manifest.mjs").write_text(
     f'export const PDF_VERSION = "{version}";\n', encoding="utf-8"
 )
+(root / "pdf-manifest.js").write_text(
+    f'window.AXON_DOCUMENT_VERSION = "{version}";\n', encoding="utf-8"
+)

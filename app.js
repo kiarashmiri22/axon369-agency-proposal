@@ -24,12 +24,91 @@ const studios = [
 
 const tabList = document.querySelector(".studio-tabs");
 const panel = document.querySelector("#studio-panel");
-const studioImage = document.querySelector("#studio-image");
 const studioStage = document.querySelector(".studio-stage");
 const studioTitle = document.querySelector("#studio-title");
 const studioDescription = document.querySelector("#studio-description");
 const studioDetail = document.querySelector("#studio-detail");
 let activeStudio = 0;
+let studioRenderVersion = 0;
+let nearStudios = false;
+let warmingStudios = false;
+const studioCache = new Map();
+function studioAsset(index) {
+  const studio = studios[index];
+  const image = window.studioImages[studio.photo];
+  const inset = studio.portrait ? 20 : 0;
+  const displayWidth = Math.min(
+    Math.max(1, studioStage.clientWidth - inset),
+    Math.max(1, studioStage.clientHeight - inset) * image.width / image.height
+  );
+  const pixels = displayWidth * Math.min(window.devicePixelRatio || 1, 3);
+  return image.variants.find(variant => variant.width >= pixels)?.src ||
+    image.variants[image.variants.length - 1].src;
+}
+function loadStudioImage(index, priority = "low", source = studioAsset(index)) {
+  let entry = studioCache.get(source);
+  if (entry) {
+    if (priority === "high") entry.image.fetchPriority = "high";
+    return entry;
+  }
+  const image = new Image();
+  image.decoding = "async";
+  image.fetchPriority = priority;
+  image.src = source;
+  entry = { image, ready: false };
+  entry.promise = image.decode().then(() => {
+    entry.ready = true;
+    return image;
+  }).catch(error => {
+    studioCache.delete(source);
+    throw error;
+  });
+  studioCache.set(source, entry);
+  return entry;
+}
+function displayStudioImage(image, index, preview = false) {
+  image.id = "studio-image";
+  image.alt = studios[index].alt;
+  studioStage.classList.toggle("is-preview", preview);
+  studioStage.replaceChildren(image);
+}
+function renderStudioImage(index, shouldLoad = true) {
+  const version = ++studioRenderVersion;
+  const studio = studios[index];
+  const source = studioAsset(index);
+  const cached = studioCache.get(source);
+  if (cached?.ready) {
+    displayStudioImage(cached.image, index);
+    studioStage.setAttribute("aria-busy", "false");
+    return;
+  }
+  const preview = new Image();
+  preview.src = window.studioImages[studio.photo].preview;
+  displayStudioImage(preview, index, true);
+  studioStage.setAttribute("aria-busy", String(shouldLoad));
+  if (!shouldLoad) return;
+  loadStudioImage(index, "high", source).promise.then(image => {
+    if (version !== studioRenderVersion || index !== activeStudio) return;
+    displayStudioImage(image, index);
+    studioStage.setAttribute("aria-busy", "false");
+  }).catch(() => {
+    if (version === studioRenderVersion) studioStage.setAttribute("aria-busy", "false");
+  });
+}
+async function warmStudioImages() {
+  if (warmingStudios || navigator.connection?.saveData ||
+      /(^|-)2g$/.test(navigator.connection?.effectiveType || "")) return;
+  warmingStudios = true;
+  const order = [activeStudio, ...studios.map((_, i) => i).filter(i => i !== activeStudio)];
+  async function worker() {
+    while (nearStudios && order.length) {
+      const index = order.shift();
+      try { await loadStudioImage(index).promise; } catch {}
+    }
+  }
+  await Promise.all([worker(), worker()]);
+  warmingStudios = false;
+}
 const tabs = studios.map((studio, index) => {
   const tab = document.createElement("button");
   tab.className = "studio-tab";
@@ -47,10 +126,13 @@ const tabs = studios.map((studio, index) => {
   arrow.textContent = "←";
   tab.append(number, title, arrow);
   tab.addEventListener("click", () => selectStudio(index));
+  for (const event of ["pointerenter", "focus"]) {
+    tab.addEventListener(event, () => { loadStudioImage(index, "high").promise.catch(() => {}); });
+  }
   tabList.append(tab);
   return tab;
 });
-function selectStudio(index) {
+function selectStudio(index, shouldLoad = true) {
   activeStudio = (index + studios.length) % studios.length;
   const studio = studios[activeStudio];
   tabs.forEach((tab, i) => {
@@ -59,8 +141,7 @@ function selectStudio(index) {
   });
   panel.setAttribute("aria-labelledby", tabs[activeStudio].id);
   studioStage.classList.toggle("portrait", Boolean(studio.portrait));
-  studioImage.src = "assets/photo-" + studio.photo + ".webp";
-  studioImage.alt = studio.alt;
+  renderStudioImage(activeStudio, shouldLoad);
   document.querySelector("#studio-index").textContent =
     "STUDIO / " + String(activeStudio + 1).padStart(2, "0");
   studioTitle.textContent = "کارگاه " + studio.title;
@@ -88,7 +169,27 @@ tabList.addEventListener("keydown", event => {
   selectStudio(activeStudio + step);
   tabs[activeStudio].focus();
 });
-selectStudio(0);
+selectStudio(0, false);
+const studioVisibility = new IntersectionObserver(entries => {
+  nearStudios = entries[0].isIntersecting;
+  if (nearStudios) {
+    renderStudioImage(activeStudio);
+    const warm = () => { if (nearStudios) warmStudioImages(); };
+    if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 1000 });
+    else setTimeout(warm, 150);
+  }
+}, { rootMargin: "300px 0px" });
+studioVisibility.observe(document.querySelector("#studios"));
+let studioResizeTimer;
+new ResizeObserver(() => {
+  clearTimeout(studioResizeTimer);
+  studioResizeTimer = setTimeout(() => {
+    if (nearStudios) {
+      renderStudioImage(activeStudio);
+      warmStudioImages();
+    }
+  }, 150);
+}).observe(studioStage);
 
 const reader = document.querySelector("#reader");
 const pageSelect = document.querySelector("#page-select");
@@ -100,6 +201,14 @@ let page = 0;
 let opener = null;
 let zoomed = false;
 const faNumber = new Intl.NumberFormat("fa");
+function setDocumentImage(image, number, sizes) {
+  const base = "document/optimized/page-" + String(number).padStart(2, "0") + "-";
+  const version = "?v=" + window.AXON_DOCUMENT_VERSION;
+  image.decoding = "async";
+  image.sizes = sizes;
+  image.srcset = [960, 1600, 2560].map(width => base + width + ".webp" + version + " " + width + "w").join(", ");
+  image.src = base + "1600.webp" + version;
+}
 pageTitles.forEach((title, index) => {
   const option = document.createElement("option");
   option.value = index;
@@ -107,13 +216,14 @@ pageTitles.forEach((title, index) => {
   pageSelect.append(option);
 });
 function showPage(index) {
+  window.cancelAxonPdfZoom?.();
   page = Math.max(0, Math.min(pageTitles.length - 1, index));
   zoomed = false;
   document.querySelector("#reader-title").textContent = pageTitles[page];
   pageSelect.value = String(page);
   readerBody.replaceChildren();
   const image = document.createElement("img");
-  image.src = "document/page-" + String(page + 1).padStart(2, "0") + ".webp";
+  setDocumentImage(image, page + 1, "(max-width: 680px) calc(100vw - 52px), 936px");
   image.alt = pageTitles[page] + "، صفحه اصلی معرفی‌نامه";
   readerBody.append(image);
   zoomButton.textContent = "بزرگ‌نمایی +";
@@ -135,11 +245,12 @@ document.addEventListener("click", event => {
   if (trigger) goToDocumentPage(Number(trigger.dataset.page));
 });
 function goToDocumentPage(index) {
-  document.querySelector("#pdf-page-" + (index + 1))?.scrollIntoView({ behavior: "smooth" });
+  document.querySelector("#pdf-page-" + (index + 1))?.scrollIntoView({ behavior: "instant" });
 }
 studioDetail.addEventListener("click", () => goToDocumentPage(studios[activeStudio].page));
 document.querySelector("#close-reader").addEventListener("click", () => reader.close());
 reader.addEventListener("close", () => {
+  window.cancelAxonPdfZoom?.();
   document.body.style.overflow = "";
   opener?.focus();
 });
@@ -151,9 +262,11 @@ reader.addEventListener("click", event => {
 });
 pageSelect.addEventListener("change", () => showPage(Number(pageSelect.value)));
 zoomButton.addEventListener("click", () => {
-  zoomed = !zoomed;
-  readerBody.classList.toggle("zoomed", zoomed);
-  zoomButton.textContent = zoomed ? "اندازه عادی −" : "بزرگ‌نمایی +";
+  if (zoomed) { showPage(page); return; }
+  zoomed = true;
+  readerBody.classList.add("zoomed");
+  zoomButton.textContent = "اندازه عادی −";
+  window.renderAxonPdfZoom?.(page + 1, readerBody);
 });
 previous.addEventListener("click", () => showPage(page - 1));
 next.addEventListener("click", () => showPage(page + 1));
@@ -168,7 +281,6 @@ reader.addEventListener("keydown", event => {
 const fullPages = document.querySelector("#document-pages");
 const jump = document.querySelector("#document-jump");
 pageTitles.forEach((title, index) => {
-  const number = String(index + 1).padStart(2, "0");
   const option = document.createElement("option");
   option.value = index + 1;
   option.textContent = faNumber.format(index + 1) + " · " + title;
@@ -191,14 +303,15 @@ pageTitles.forEach((title, index) => {
   surface.className = "pdf-surface";
   surface.dataset.page = index + 1;
   const fallback = document.createElement("img");
-  fallback.src = "document/page-" + number + ".webp";
+  fallback.loading = "lazy";
+  fallback.width = 1600;
+  fallback.height = 900;
+  setDocumentImage(fallback, index + 1, "(max-width: 680px) calc(100vw - 34px), (max-width: 920px) calc(100vw - 46px), (max-width: 1288px) calc(100vw - 90px), 1198px");
   fallback.alt = "صفحه " + faNumber.format(index + 1) + " از معرفی‌نامه اصلی";
-  fallback.loading = index === 0 ? "eager" : "lazy";
-  fallback.decoding = "async";
   surface.append(fallback);
   article.append(head, surface);
   fullPages.append(article);
 });
 jump.addEventListener("change", () => {
-  if (jump.value) document.querySelector("#pdf-page-" + jump.value)?.scrollIntoView({ behavior: "smooth" });
+  if (jump.value) document.querySelector("#pdf-page-" + jump.value)?.scrollIntoView({ behavior: "instant" });
 });

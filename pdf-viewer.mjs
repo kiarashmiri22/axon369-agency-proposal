@@ -4,27 +4,12 @@ const surfaces = [...document.querySelectorAll(".pdf-surface")];
 const status = document.querySelector("#search-status");
 const search = document.querySelector("#document-search");
 const input = document.querySelector("#search-term");
-const states = new Map(surfaces.map(surface => [surface, { visible: false, width: 0, version: 0 }]));
-let modulePromise;
-let pdfjs;
-let pdfWorker;
+let layersPromise;
+let indexPromise;
 let query = "";
 let matches = [];
 let matchIndex = 0;
-const base = new URL("./vendor/pdfjs/", import.meta.url);
 
-function getPdfModule() {
-  if (!modulePromise) {
-    modulePromise = (async () => {
-      pdfjs = await import(new URL("pdf.min.mjs", base).href);
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs", base).href;
-      pdfWorker = new pdfjs.PDFWorker();
-      await pdfWorker.promise;
-      return pdfjs;
-    })();
-  }
-  return modulePromise;
-}
 function normalize(text) {
   return text.normalize("NFKC").replace(/ي/g, "ی").replace(/ك/g, "ک")
     .replace(/[\u064B-\u065F\u200C-\u200F]/g, "")
@@ -32,109 +17,70 @@ function normalize(text) {
     .replace(/[٠-٩]/g, c => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)))
     .replace(/\s+/g, " ").trim().toLowerCase();
 }
+function getJson(path) {
+  const url = new URL(path, import.meta.url);
+  url.searchParams.set("v", PDF_VERSION);
+  return fetch(url).then(response => {
+    if (!response.ok) throw new Error("Resource unavailable");
+    return response.json();
+  });
+}
 function highlight(surface) {
   surface.querySelectorAll(".textLayer span").forEach(span => {
     span.classList.toggle("pdf-match", Boolean(query && normalize(span.textContent).includes(query)));
   });
 }
-function clearSurface(surface, state) {
-  state.version++;
-  state.task?.cancel();
-  state.layer?.cancel();
-  state.loading?.destroy().catch(() => {});
-  state.task = state.layer = state.loading = null;
-  surface.querySelector(".pdf-live")?.remove();
-  surface.classList.remove("is-rendered");
-  state.width = 0;
+function resizeLayer(surface) {
+  const live = surface.querySelector(".pdf-live");
+  if (live) live.style.setProperty("--total-scale-factor", String(surface.clientWidth / 1920));
 }
-async function render(surface) {
-  const state = states.get(surface);
-  const width = Math.round(surface.clientWidth);
-  if (!state.visible || !width || state.width === width) return;
-  clearSurface(surface, state);
-  const version = state.version;
-  state.width = width;
+async function addTextLayer(surface) {
+  if (surface.classList.contains("is-rendered")) return;
   try {
-    const library = await getPdfModule();
-    if (version !== state.version || !state.visible) return;
-    const number = String(surface.dataset.page).padStart(2, "0");
-    const url = new URL("./pdf-pages/page-" + number + ".pdf", import.meta.url);
-    url.searchParams.set("v", PDF_VERSION);
-    state.loading = library.getDocument({
-      url: url.href,
-      worker: pdfWorker,
-      disableRange: true,
-      disableWorkerRendering: true,
-      cMapUrl: new URL("cmaps/", base).href,
-      cMapPacked: true,
-      standardFontDataUrl: new URL("standard_fonts/", base).href,
-      wasmUrl: new URL("wasm/", base).href,
-      iccUrl: new URL("iccs/", base).href
-    });
-    const pdf = await state.loading.promise;
-    const page = await pdf.getPage(1);
-    if (version !== state.version || !state.visible) return;
-    const natural = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: width / natural.width });
-    const ratio = Math.min(window.devicePixelRatio || 1, 2, 2600 / width);
+    layersPromise ||= getJson("./document/text-layers.json");
+    const layers = await layersPromise;
+    if (surface.classList.contains("is-rendered")) return;
     const live = document.createElement("div");
     live.className = "pdf-live";
     live.dir = "ltr";
-    live.style.visibility = "hidden";
-    live.style.setProperty("--total-scale-factor", String(viewport.scale));
-    live.style.setProperty("--scale-factor", String(viewport.scale));
     live.style.setProperty("--scale-round-x", "1px");
     live.style.setProperty("--scale-round-y", "1px");
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(viewport.width * ratio);
-    canvas.height = Math.ceil(viewport.height * ratio);
-    canvas.setAttribute("aria-hidden", "true");
     const textLayer = document.createElement("div");
     textLayer.className = "textLayer";
-    live.append(canvas, textLayer);
+    for (const item of layers[Number(surface.dataset.page) - 1] || []) {
+      const span = document.createElement("span");
+      span.textContent = item.text;
+      span.dir = item.dir || "ltr";
+      span.style.cssText = item.style;
+      textLayer.append(span);
+    }
+    live.append(textLayer);
     surface.append(live);
-    state.task = page.render({
-      canvas, viewport,
-      transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0]
-    });
-    await state.task.promise;
-    if (version !== state.version) return;
-    const content = await page.getTextContent();
-    if (version !== state.version) return;
-    state.layer = new pdfjs.TextLayer({ textContentSource: content, container: textLayer, viewport });
-    await state.layer.render();
-    if (version !== state.version) return;
-    live.style.visibility = "";
+    resizeLayer(surface);
     surface.classList.add("is-rendered");
     highlight(surface);
-  } catch (error) {
-    if (version !== state.version) return;
-    clearSurface(surface, state);
-    console.warn("PDF page rendering unavailable; showing the original page image.", error);
+  } catch {
+    layersPromise = undefined;
+    // The full-resolution page image remains visible if text data is unavailable.
   }
 }
 const visibility = new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    const state = states.get(entry.target);
-    state.visible = entry.isIntersecting;
-    if (state.visible) render(entry.target);
-    else clearSurface(entry.target, state);
-  }
-}, { rootMargin: "150px 0px" });
+  for (const entry of entries) if (entry.isIntersecting) addTextLayer(entry.target);
+}, { rootMargin: "500px 0px" });
 const resizing = new ResizeObserver(entries => {
-  for (const entry of entries) if (states.get(entry.target).visible) render(entry.target);
+  for (const entry of entries) resizeLayer(entry.target);
 });
 surfaces.forEach(surface => { visibility.observe(surface); resizing.observe(surface); });
 
 function goToMatch() {
   if (!matches.length) return;
   const number = matches[matchIndex];
-  document.querySelector("#pdf-page-" + number)?.scrollIntoView({ behavior: "smooth" });
+  document.querySelector("#pdf-page-" + number)?.scrollIntoView({ behavior: "instant" });
   status.replaceChildren();
+  const format = new Intl.NumberFormat("fa");
   const label = document.createElement("span");
-  label.textContent = "صفحه " + new Intl.NumberFormat("fa").format(number) +
-    " · نتیجه " + new Intl.NumberFormat("fa").format(matchIndex + 1) +
-    " از " + new Intl.NumberFormat("fa").format(matches.length);
+  label.textContent = "صفحه " + format.format(number) + " · نتیجه " +
+    format.format(matchIndex + 1) + " از " + format.format(matches.length);
   status.append(label);
   if (matches.length > 1) {
     const button = document.createElement("button");
@@ -144,15 +90,6 @@ function goToMatch() {
     status.append(button);
   }
 }
-let indexPromise;
-function getSearchIndex() {
-  if (!indexPromise) {
-    indexPromise = fetch(new URL("./search-index.json", import.meta.url))
-      .then(response => { if (!response.ok) throw new Error("Index unavailable"); return response.json(); })
-      .catch(() => window.proposalPages || []);
-  }
-  return indexPromise;
-}
 search.addEventListener("submit", async event => {
   event.preventDefault();
   query = normalize(input.value);
@@ -161,9 +98,10 @@ search.addEventListener("submit", async event => {
   surfaces.forEach(highlight);
   if (!query) { status.replaceChildren(); return; }
   status.textContent = "در حال جستجو…";
+  const currentQuery = query;
   try {
-    const currentQuery = query;
-    const index = await getSearchIndex();
+    indexPromise ||= getJson("./search-index.json").catch(() => window.proposalPages || []);
+    const index = await indexPromise;
     if (query !== currentQuery) return;
     for (let number = 1; number <= surfaces.length; number++) {
       const original = window.proposalPages?.[number - 1] || "";
@@ -173,6 +111,59 @@ search.addEventListener("submit", async event => {
     else status.textContent = "نتیجه‌ای پیدا نشد.";
     surfaces.forEach(highlight);
   } catch {
-    status.textContent = "جستجوی PDF در دسترس نیست. می‌توانید فایل اصلی را باز کنید.";
+    status.textContent = "جستجو در دسترس نیست. می‌توانید فایل اصلی را باز کنید.";
   }
 });
+
+// The vector PDF renderer is only downloaded for an explicit zoom action.
+let zoomLibrary;
+let zoomJob;
+let zoomVersion = 0;
+window.cancelAxonPdfZoom = () => {
+  zoomVersion++;
+  zoomJob?.task?.cancel();
+  zoomJob?.loading?.destroy().catch(() => {});
+  zoomJob = undefined;
+};
+window.renderAxonPdfZoom = async (number, container) => {
+  window.cancelAxonPdfZoom();
+  const version = zoomVersion;
+  const job = {};
+  zoomJob = job;
+  try {
+    zoomLibrary ||= import(new URL("./vendor/pdfjs/pdf.min.mjs", import.meta.url).href);
+    const pdfjs = await zoomLibrary;
+    if (version !== zoomVersion) return;
+    const base = new URL("./vendor/pdfjs/", import.meta.url);
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs", base).href;
+    const url = new URL("./pdf-pages/page-" + String(number).padStart(2, "0") + ".pdf", import.meta.url);
+    url.searchParams.set("v", PDF_VERSION);
+    job.loading = pdfjs.getDocument({
+      url: url.href, disableRange: true, disableWorkerRendering: true,
+      cMapUrl: new URL("cmaps/", base).href, cMapPacked: true,
+      standardFontDataUrl: new URL("standard_fonts/", base).href,
+      wasmUrl: new URL("wasm/", base).href, iccUrl: new URL("iccs/", base).href
+    });
+    const pdf = await job.loading.promise;
+    const page = await pdf.getPage(1);
+    if (version !== zoomVersion) return;
+    const natural = page.getViewport({ scale: 1 });
+    const width = Math.min(5200, Math.ceil(container.clientWidth * 2 * Math.min(devicePixelRatio || 1, 3)));
+    const viewport = page.getViewport({ scale: width / natural.width });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "نمای بزرگ‌شده صفحه PDF");
+    job.task = page.render({ canvas, viewport });
+    await job.task.promise;
+    if (version === zoomVersion) container.replaceChildren(canvas);
+  } catch {
+    // Keep the lossless high-resolution image if vector zoom is unavailable.
+  } finally {
+    if (version === zoomVersion && job.loading) {
+      await job.loading.destroy().catch(() => {});
+      zoomJob = undefined;
+    }
+  }
+};
