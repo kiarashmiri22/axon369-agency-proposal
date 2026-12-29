@@ -3,83 +3,168 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f6f1">
-  <meta name="description" content="معرفی آژانس تبلیغاتی آکسون ۳۶۹، حوزه‌های تخصصی و رویکرد ما به برندسازی و تبلیغات">
+  <meta name="theme-color" content="#eff6f2">
+  <meta name="description" content="معرفی دیجیتال آژانس تبلیغاتی آکسون ۳۶۹ و هفت کارگاه تخصصی آن">
   <title>آکسون ۳۶۹ | معرفی آژانس تبلیغاتی</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="pages.js" defer></script>
   <script src="app.js" defer></script>
+  <script type="module" src="pdf-viewer.mjs"></script>
 </head>
 <body>
+  <a class="skip" href="#main">رفتن به محتوای اصلی</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="wordmark" href="#home" aria-label="آکسون ۳۶۹، خانه" dir="ltr">AXON<span>369</span><small>ADVERTISING AGENCY</small></a>
-      <nav aria-label="ناوبری اصلی">
-        <a href="#about">درباره ما</a>
-        <a href="#services">حوزه‌های تخصصی</a>
-        <a href="#approach">رویکرد ما</a>
-        <a href="#clients">همکاران</a>
+      <a class="brand" href="#home" aria-label="آکسون ۳۶۹، خانه">
+        <img src="assets/axon-logo.png" alt="AXON369">
+        <span dir="ltr">ADVERTISING AGENCY</span>
+      </a>
+      <nav class="main-nav" aria-label="بخش‌های سایت">
+        <a href="#about">درباره آکسون</a>
+        <a href="#studios">کارگاه‌ها</a>
+        <a href="#approach">رویکرد</a>
+        <a href="#clients">همکاران و مشتریان</a>
       </nav>
-      <button class="header-button" data-open="0">مشاهده پروپوزال <span aria-hidden="true">↗</span></button>
+      <a class="outline-button" href="#full-proposal">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3-1 5-.5 8 1.5 3-2 5-2.5 8-1.5v13c-3-1-5-.5-8 1.5-3-2-5-2.5-8-1.5zM12 7v13"/></svg>
+        معرفی‌نامه کامل
+      </a>
     </div>
   </header>
-  <main>
-    <section class="hero shell" id="home">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="dot"></span> معرفی آژانس تبلیغاتی آکسون ۳۶۹</div>
-        <h1>از ایده تا<br><em>تصویر برند</em></h1>
-        <p>مجموعه‌ای از تیم‌های خلاق و متخصص در کنار هم، برای پیوند برندها با مخاطبانشان. با آکسون، حوزه‌های طراحی، تبلیغات و ارتباطات را مرور کنید.</p>
-        <div class="hero-actions">
-          <a class="primary" href="#services">کشف حوزه‌های تخصصی <span aria-hidden="true">←</span></a>
-          <button class="text-button" data-open="0">ورق زدن معرفی‌نامه <span aria-hidden="true">↗</span></button>
+  <main id="main">
+    <section class="hero" id="home">
+      <div class="shell hero-layout">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="marker"></span> معرفی آژانس تبلیغاتی</div>
+          <h1>آکسون <span>۳۶۹</span></h1>
+          <p class="hero-lead">شناخت مخاطب، خلق تجربه برند</p>
+          <p class="hero-description">آکسون مجموعه‌ای از تیم‌های خلاق و متخصص است که در کنار هم، از شناخت مخاطب تا طراحی و اجرای ارتباطات برند همراه کسب‌وکارها می‌شوند.</p>
+          <div class="hero-actions">
+            <a class="solid-button" href="#studios">آشنایی با کارگاه‌ها <span aria-hidden="true">←</span></a>
+            <button class="plain-button" data-page="2">درباره ما <span aria-hidden="true">←</span></button>
+          </div>
+        </div>
+        <figure class="hero-figure">
+          <div class="hero-frame">
+            <img src="assets/photo-03-2.webp" alt="جلسه و گفت‌وگوی اعضای تیم آکسون" fetchpriority="high">
+          </div>
+          <figcaption><span>تیم آکسون</span><span class="latin" dir="ltr">AXON 369 / AGENCY</span></figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="fact-band">
+      <div class="shell facts">
+        <div><b>۷</b><span>کارگاه تخصصی</span></div>
+        <div><b>۱۸</b><span>صفحه معرفی‌نامه</span></div>
+        <div class="fact-note"><span class="marker"></span> طراحی، تبلیغات و ارتباطات برند</div>
+      </div>
+    </div>
+    <section class="shell about-section" id="about">
+      <div class="section-label"><span>01</span> درباره آکسون</div>
+      <div class="about-layout">
+        <h2>ما که هستیم؟</h2>
+        <div>
+          <p>آکسون ۳۶۹ یک آژانس تبلیغاتی است. تیم‌های تخصصی آن با شناخت بازار و مخاطب، برای شکل دادن به پیام برند و هماهنگ کردن فعالیت‌های تبلیغاتی با اهداف سازمانی تلاش می‌کنند.</p>
+          <button class="plain-button" data-page="2">متن معرفی آژانس <span aria-hidden="true">←</span></button>
         </div>
       </div>
-      <div class="hero-art" aria-label="تصویر تیم آکسون">
-        <div class="art-grid"></div>
-        <div class="art-photo"><img src="assets/photo-03-1.webp" alt="عکسی از تیم آکسون در معرفی‌نامه"></div>
-        <div class="art-line"></div>
-        <div class="art-tag" dir="ltr"><b>360°</b><span>CREATIVE AGENCY</span></div>
-        <div class="art-index" dir="ltr">AXON / 01</div>
+    </section>
+    <section class="studios-section" id="studios">
+      <div class="shell">
+        <div class="section-label"><span>02</span> حوزه‌های تخصصی</div>
+        <div class="section-intro">
+          <h2>کارگاه‌های آکسون</h2>
+          <p>هر کارگاه را انتخاب کنید تا تصویر و جزئیات حوزه تخصصی آن را ببینید.</p>
+        </div>
+        <div class="studio-layout">
+          <div class="studio-tabs" role="tablist" aria-label="کارگاه‌های تخصصی" aria-orientation="vertical"></div>
+          <div class="studio-panel" id="studio-panel" role="tabpanel" tabindex="0">
+            <div class="studio-stage"><img id="studio-image" alt=""></div>
+            <div class="studio-info">
+              <div><div class="studio-index latin" id="studio-index" dir="ltr"></div><h3 id="studio-title"></h3></div>
+              <p id="studio-description"></p>
+              <button class="plain-button" id="studio-detail">جزئیات کارگاه <span aria-hidden="true">←</span></button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
-    <section class="about-band" id="about">
-      <div class="shell about-inner">
-        <div><div class="section-kicker" dir="ltr">01 / ABOUT</div><h2>ما که هستیم؟</h2></div>
-        <div><p>آکسون ۳۶۹ یک آژانس تبلیغاتی است که با همراهی تیم‌های حرفه‌ای و خلاق، در شناخت مخاطب و شکل دادن به پیام برند به کسب‌وکارها کمک می‌کند.</p><button class="inline-link" data-open="2">متن معرفی آژانس <span aria-hidden="true">←</span></button></div>
+    <section class="approach-section" id="approach">
+      <div class="shell approach-layout">
+        <div class="approach-copy">
+          <div class="section-label"><span>03</span> رویکرد آکسون</div>
+          <h2>چرایی وجود ما</h2>
+          <p>هماهنگی تیم‌های تخصصی با اهداف مشتری، مسیر رسیدن به پیام و تصویر مناسب برند را روشن می‌کند. آکسون در معرفی‌نامه خود بر شناخت مخاطب و همراهی با کسب‌وکارها تأکید دارد.</p>
+          <button class="outline-light" data-page="15">مطالعه رویکرد آکسون <span aria-hidden="true">←</span></button>
+        </div>
+        <figure class="approach-figure">
+          <img src="assets/photo-14-1.webp" alt="گفت‌وگوی گروهی در کارگاه آموزش آکسون" loading="lazy">
+        </figure>
       </div>
     </section>
-    <section class="shell services" id="services">
-      <div class="section-heading">
-        <div><div class="section-kicker" dir="ltr">02 / SPECIALTIES</div><h2>کارگاه‌های آکسون</h2></div>
-        <p>هفت حوزه تخصصی، از طراحی فضا و هویت بصری تا رسانه‌های دیجیتال و آموزش.</p>
+    <section class="shell clients-section" id="clients">
+      <div class="section-label"><span>04</span> شبکه همکاری</div>
+      <div class="section-intro">
+        <h2>همکاران و مشتریان</h2>
+        <p>نشان‌های زیر از بخش مشتریان معرفی‌نامه اصلی گرفته شده‌اند.</p>
       </div>
-      <div class="cards" id="cards"></div>
-    </section>
-    <section class="approach" id="approach">
-      <div class="shell approach-inner">
-        <div><div class="section-kicker" dir="ltr">03 / APPROACH</div><h2>چرایی وجود ما</h2>
-        <p>هماهنگی تیم‌های تخصصی با اهداف سازمانی مشتریان، مسیر رسیدن به پیام و تصویر مناسب برند را روشن می‌کند.</p>
-        <button class="light-button" data-open="15">مطالعه رویکرد آکسون <span aria-hidden="true">←</span></button></div>
-        <img src="assets/photo-16-1.webp" alt="تصویر کارگاهی از معرفی‌نامه آکسون" loading="lazy">
+      <div class="client-panel">
+        <img src="assets/client-logos.webp" alt="نشان نمونه مشتریان آکسون در معرفی‌نامه" loading="lazy">
+        <div class="client-actions">
+          <button class="plain-button" data-page="16">شبکه همکاری <span aria-hidden="true">←</span></button>
+          <button class="plain-button" data-page="17">صفحه مشتریان <span aria-hidden="true">←</span></button>
+        </div>
       </div>
     </section>
-    <section class="shell clients" id="clients">
-      <div class="section-heading"><div><div class="section-kicker" dir="ltr">04 / NETWORK</div><h2>همکاران و مشتریان</h2></div>
-      <p>شبکه همکاری و نمونه‌ای از مشتریان در معرفی‌نامه آکسون.</p></div>
-      <div class="client-grid">
-        <button data-open="16"><img src="assets/page-17.webp" alt="صفحه همکاران آکسون" loading="lazy"><span>شبکه همکاری <b>←</b></span></button>
-        <button data-open="17"><img src="assets/page-18.webp" alt="صفحه نشان‌های مشتریان آکسون" loading="lazy"><span>نمونه مشتریان <b>←</b></span></button>
+    <section class="document-section" id="full-proposal">
+      <div class="shell">
+        <div class="section-label"><span>05</span> نسخه کامل</div>
+        <div class="section-intro">
+          <h2>معرفی‌نامه کامل آکسون</h2>
+          <p>هر ۱۸ صفحه فایل اصلی، به ترتیب و با امکان انتخاب متن و بزرگ‌نمایی.</p>
+        </div>
+        <div class="document-controls">
+        <div class="document-toolbar">
+          <label for="document-jump">رفتن به صفحه</label>
+          <select id="document-jump"><option value="">انتخاب صفحه</option></select>
+          <form id="document-search" role="search">
+            <label class="sr-only" for="search-term">جستجو در متن PDF</label>
+            <input id="search-term" type="search" placeholder="جستجو در متن PDF" autocomplete="off">
+            <button type="submit">جستجو</button>
+          </form>
+          <a class="pdf-link" href="axon-proposal.pdf" target="_blank" rel="noopener">باز کردن PDF اصلی ↗</a>
+        </div>
+        <div class="search-status" id="search-status" role="status" aria-live="polite"></div>
+        </div>
+        <div class="document-pages" id="document-pages"></div>
+        <noscript><p>برای مشاهده تعاملی صفحات، جاوااسکریپت را فعال کنید. <a href="axon-proposal.pdf">باز کردن فایل PDF اصلی</a></p></noscript>
       </div>
     </section>
   </main>
-  <footer><div class="shell footer-inner"><span>آکسون ۳۶۹ · معرفی آژانس تبلیغاتی</span><button class="inline-link" data-open="0">مشاهده هر ۱۸ صفحه ←</button><a href="#home">بازگشت به بالا ↑</a></div></footer>
+  <footer>
+    <div class="shell footer-inner">
+      <a class="brand" href="#home"><img src="assets/axon-logo.png" alt="AXON369"><span dir="ltr">ADVERTISING AGENCY</span></a>
+      <span>معرفی دیجیتال آژانس آکسون</span>
+      <button class="plain-button" data-page="0">مرور ۱۸ صفحه <span aria-hidden="true">←</span></button>
+    </div>
+  </footer>
   <dialog id="reader" aria-labelledby="reader-title">
-    <div class="reader-top"><div><div class="section-kicker" dir="ltr">AXON369 / PROPOSAL</div><h2 id="reader-title"></h2></div>
-      <button id="close-reader" class="icon-button" aria-label="بستن معرفی‌نامه">×</button></div>
-    <div class="reader-tools"><label for="page-select">صفحه</label><select id="page-select"></select><button id="toggle-view" class="text-button">نمایش متن</button></div>
+    <div class="reader-head">
+      <div><div class="section-label">معرفی‌نامه آکسون</div><h2 id="reader-title"></h2></div>
+      <button id="close-reader" class="close-button" aria-label="بستن معرفی‌نامه">×</button>
+    </div>
+    <div class="reader-tools">
+      <label for="page-select">انتخاب صفحه</label>
+      <select id="page-select"></select>
+      <button class="plain-button" id="zoom-reader">بزرگ‌نمایی +</button>
+    </div>
     <div class="reader-body" id="reader-body"></div>
-    <div class="reader-bottom"><button id="prev">→ صفحه قبل</button><span id="counter" aria-live="polite"></span><button id="next">صفحه بعد ←</button></div>
+    <div class="reader-foot">
+      <button id="prev">→ صفحه قبل</button>
+      <span id="counter" aria-live="polite"></span>
+      <button id="next">صفحه بعد ←</button>
+    </div>
   </dialog>
 </body>
 </html>
