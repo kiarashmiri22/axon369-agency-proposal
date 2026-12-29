@@ -52,6 +52,7 @@ titles.forEach((title, index) => {
   select.append(option);
 });
 function render() {
+  if (!window.proposalPages[current]) textMode = false;
   document.querySelector("#reader-title").textContent = titles[current];
   select.value = String(current);
   body.replaceChildren();
