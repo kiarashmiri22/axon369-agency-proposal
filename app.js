@@ -109,7 +109,6 @@ pageTitles.forEach((title, index) => {
 function showPage(index) {
   page = Math.max(0, Math.min(pageTitles.length - 1, index));
   zoomed = false;
-  if (!hasText(page)) imageMode = true;
   document.querySelector("#reader-title").textContent = pageTitles[page];
   pageSelect.value = String(page);
   readerBody.replaceChildren();
